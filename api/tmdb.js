@@ -1,5 +1,5 @@
 export async function GET(request) {
-    const apiKey = ProcessingInstruction.env.TMDB_API_KEY;
+    const apiKey = process.env.TMDB_API_KEY;
     if (!apiKey) {
         return Response.json(
             { error: "Server missing TMD_API_KEY"},
@@ -19,6 +19,7 @@ export async function GET(request) {
     }
 
     tmdbUrl.searchParams.set("api_key", apiKey);
+    const tmdbResponse = await fetch(tmdbUrl)
     const data = await tmdbResponse.json();
 
     return Response.json(data, { status: tmdbResponse.status });
