@@ -365,13 +365,19 @@ button {
   padding: 0.45rem 0.85rem;
   border-radius: 6px;
   font-size: 0.9rem;
+  transition: background-color 0.12s ease, transform 0.08s ease;
 }
 
 .modal-actions button[type="submit"],
+
 .pill-btn.active {
   background: var(--accent);
   color: #ffffff;
   font-weight: 600;
+}
+
+.pill-btn:active {
+  transform: scale(0.97);
 }
 
 .empty-note {
