@@ -1,6 +1,6 @@
 const IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
 
-async function fetchFromProxy(endpoint, params = {}) {
+export async function fetchFromProxy(endpoint, params = {}) {
   const url = new URL("/api/tmdb", window.location.origin);
   url.searchParams.set("endpoint", endpoint);
 

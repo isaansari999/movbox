@@ -2,7 +2,7 @@ export async function GET(request) {
     const apiKey = process.env.TMDB_API_KEY;
     if (!apiKey) {
         return Response.json(
-            { error: "Server missing TMD_API_KEY"},
+            { error: "Server missing TMDB_API_KEY"},
             { status: 500}
         );
     }
