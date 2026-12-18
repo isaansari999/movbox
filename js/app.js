@@ -62,12 +62,17 @@ const authForm = document.getElementById("auth-form");
 const authTitle = document.getElementById("auth-title");
 const authEmail = document.getElementById("auth-email");
 const authPassword = document.getElementById("auth-password");
+const authConfirmPass = document.getElementById("auth-confirm-pass-wrap");
+const authConfirmPassInput = document.getElementById("auth-confirm-pass");
 const authUsernameWrap = document.getElementById("auth-username-wrap");
 const authUsername = document.getElementById("auth-username");
 const authError = document.getElementById("auth-error");
 const authSubmit = document.getElementById("auth-submit");
 const authToggleMode = document.getElementById("auth-toggle-mode");
 const authClose = document.getElementById("auth-close");
+
+// Toast
+    const toastBar = document.getElementById("toast");
 
 // Movie Modal
 const movieModal = document.getElementById("movie-modal");
@@ -339,17 +344,20 @@ async function runSearch(query) {
 }
 
 function openAuthModal(mode = "signin") {
-  state.authMode = mode;
-  authError.textContent = "";
-  const isSignUp = mode === "signup";
-  authTitle.textContent = isSignUp ? "Create Account" : "Sign In";
-  authSubmit.textContent = isSignUp ? "Sign Up" : "Sign In";
-  authUsernameWrap.hidden = !isSignUp;
-  authToggleMode.textContent = isSignUp
-    ? "Already have an account? Sign In"
-    : "Need an account? Sign Up";
-  authModal.showModal();
-}
+    state.authMode = mode;
+    authError.textContent = "";
+    const isSignUp = mode === "signup";
+    authTitle.textContent = isSignUp ? "Create Account" : "Sign In";
+    authSubmit.textContent = isSignUp ? "Sign Up" : "Sign In";
+    authUsernameWrap.hidden = !isSignUp;
+    authConfirmPass.hidden = !isSignUp;
+    authConfirmPassInput.value = "";
+    authConfirmPassInput.required = isSignUp;
+    authToggleMode.textContent = isSignUp
+        ? "Already have an account? Sign In"
+        : "Need an account? Sign Up";
+    authModal.showModal();
+    }
 
 async function openMovieModal(tmdbMovieId, fallback = {}) {
   const id = Number(tmdbMovieId);
@@ -503,6 +511,19 @@ authBtn.addEventListener("click", async () => {
   }
 });
 
+// Adding a toast thing
+
+let toastTimer = null;
+function showToast(message, duration = 10000) {
+    if (!toastBar) return;
+    toastBar.textContent = message;
+    toastBar.hidden = false; 
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+    toastBar.hidden = true; 
+    }, duration
+    )};
+
 authToggleMode.addEventListener("click", () => {
   openAuthModal(state.authMode === "signin" ? "signup" : "signin");
 });
@@ -519,16 +540,30 @@ authForm.addEventListener("submit", async (e) => {
 
   try {
     if (state.authMode === "signup") {
-      await signUp(email, password, username);
+      if (password !== authConfirmPassInput.value) {
+        authError.textContent = "Passwords do not match.";
+        return;
+      }
+
+      const data = await signUp(email, password, username);
+
+      if (data?.user?.identities?.length === 0) {
+        showToast("If that email isn't already registered, check your inbox.");
+      } else {
+        showToast("Account created! Please check your email to use MovBox!");
+      }
     } else {
       await signIn(email, password);
     }
+
     authModal.close();
     authForm.reset();
   } catch (err) {
     authError.textContent = err.message || "Authentication failed.";
   }
 });
+
+
 
 carouselPrev.addEventListener("click", () => {
   if (!state.recommendations.length) return;
