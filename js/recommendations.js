@@ -1,32 +1,46 @@
 import { getUserMovies } from "./db.js";
 import { fetchFromProxy } from "./tmdbClient.js";
 
+/**
+ * Fetch JSON from the Movbox Vercel proxy (/api/tmdb).
+ * Expects api/tmdb.js to accept a `endpoint` query param (e.g. /movie/550/recommendations).
+ */
+
 const RATING_WEIGHTS = {
   really_liked: 3,
   liked: 1.5,
   disliked: -3
 };
 
-const STATUS_FALLBACK_WEIGHTS = {
+const FLAG_FALLBACK_WEIGHTS = {
   liked: 1,
   watched: 0.25,
   to_watch: 0
 };
 
-/**
- * Fetch JSON from the Movbox Vercel proxy (/api/tmdb).
- * Expects api/tmdb.js to accept a `endpoint` query param (e.g. /movie/550/recommendations).
- */
+function getFlags(row) {
+  return {
+    isWatched: Boolean(row.is_watched ?? row.status === "watched"),
+    isLiked: Boolean(row.is_liked ?? row.status === "liked"),
+    isToWatch: Boolean(row.is_to_watch ?? row.status === "to_watch")
+  };
+}
 
 function getSeedWeight(row) {
   if (row.rating && Object.hasOwn(RATING_WEIGHTS, row.rating)) {
     return RATING_WEIGHTS[row.rating];
   }
-  if (row.status && Object.hasOwn(STATUS_FALLBACK_WEIGHTS, row.status)) {
-    return STATUS_FALLBACK_WEIGHTS[row.status];
-  }
-  return 0;
+
+  const { isLiked, isWatched, isToWatch } = getFlags(row);
+  let weight = 0;
+
+  if (isLiked) weight += FLAG_FALLBACK_WEIGHTS.liked;
+  if (isWatched) weight += FLAG_FALLBACK_WEIGHTS.watched;
+  if (isToWatch && weight === 0) weight += FLAG_FALLBACK_WEIGHTS.to_watch;
+
+  return weight;
 }
+
 
 function normalizeCandidate(movie, fallbackPoster = null) {
   return {
@@ -109,11 +123,16 @@ export async function getRecommendations({
           };
 
           existing.score += delta;
-          existing.reasons.add(
+                    const { isLiked } = getFlags(row);
+          const titleLabel = row.title || "a saved movie";
+          const reason =
             row.rating === "really_liked"
-              ? `Because you really liked ${row.title || "a saved movie"}`
-              : `Because you liked ${row.title || "a saved movie"}`
-          );
+              ? `Because you really liked ${titleLabel}`
+              : row.rating === "liked" || isLiked
+                ? `Because you liked ${titleLabel}`
+                : `Because you watched ${titleLabel}`;
+          existing.reasons.add(reason);
+
           candidates.set(id, existing);
         });
       } catch {
