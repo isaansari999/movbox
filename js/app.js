@@ -511,18 +511,23 @@ authBtn.addEventListener("click", async () => {
   }
 });
 
-// Adding a toast thing
+// Adding a toast thing please work
 
 let toastTimer = null;
 function showToast(message, duration = 10000) {
     if (!toastBar) return;
     toastBar.textContent = message;
-    toastBar.hidden = false; 
+
+    toastBar.classList.remove("is-open");
+    void toastBar.offsetWidth;
+    toastBar.classList.add("is-open") 
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-    toastBar.hidden = true; 
+        toastBar.classList.remove("is-open");
     }, duration
     )};
+
+// 
 
 authToggleMode.addEventListener("click", () => {
   openAuthModal(state.authMode === "signin" ? "signup" : "signin");
@@ -552,12 +557,12 @@ authForm.addEventListener("submit", async (e) => {
       } else {
         showToast("Account created! Please check your email to use MovBox!");
       }
+      authForm.reset();
     } else {
-      await signIn(email, password);
-    }
-
+    await signIn(email, password);
     authModal.close();
     authForm.reset();
+    }
   } catch (err) {
     authError.textContent = err.message || "Authentication failed.";
   }
