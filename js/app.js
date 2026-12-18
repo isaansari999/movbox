@@ -245,9 +245,9 @@ function renderMyFilms() {
     return;
   }
 
-  const watched = state.userMovies.filter((r) => r.status === "watched");
-  const liked = state.userMovies.filter((r) => r.status === "liked");
-  const toWatch = state.userMovies.filter((r) => r.status === "to_watch");
+  const watched = state.userMovies.filter((r) => Boolean(r.is_watched ?? r.status === "watched"));
+  const liked = state.userMovies.filter((r) => Boolean(r.is_liked ?? r.status === "liked"));
+  const toWatch = state.userMovies.filter((r) => Boolean(r.is_to_watch ?? r.status === "to_watch"));
 
   renderRow(watchedRow, watched, "No watched movies yet.");
   renderRow(likedRow, liked, "No liked movies yet.");
@@ -278,9 +278,9 @@ async function renderProfile() {
 
   const counts = {
     total: state.userMovies.length,
-    watched: state.userMovies.filter((r) => r.status === "watched").length,
-    liked: state.userMovies.filter((r) => r.status === "liked").length,
-    to_watch: state.userMovies.filter((r) => r.status === "to_watch").length
+    watched: state.userMovies.filter((r) => Boolean(r.is_watched ?? r.status === "watched")).length,
+    liked: state.userMovies.filter((r) => Boolean(r.is_liked ?? r.status === "liked")).length,
+    to_watch: state.userMovies.filter((r) => Boolean(r.is_to_watch ?? r.status === "to_watch")).length
   };
 
   const displayName =
@@ -373,6 +373,9 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
   }
 
   const saved = state.userMovieMap.get(id) || null;
+  const initialWatched = Boolean(saved?.is_watched ?? saved?.status === "watched");
+  const initialLiked = Boolean(saved?.is_liked ?? saved?.status === "liked");
+  const initialToWatch = Boolean(saved?.is_to_watch ?? saved?.status === "to_watch");
   const title = details.title || fallback.title || "Untitled";
   const overview = details.overview || "No overview available.";
   const releaseYear = (details.release_date || "").slice(0, 4);
@@ -412,11 +415,16 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
     <div>
       <div class="empty-note" style="margin-bottom:0.35rem;">List Status</div>
       <div class="modal-actions">
-        ${statuses
-          .map(
-            (s) =>
-              `<button type="button" class="pill-btn ${saved?.status === s.key ? "active" : ""}" data-status="${s.key}">${s.label}</button>`
-          )
+                ${statuses
+          .map((s) => {
+            const isActive =
+              s.key === "watched"
+                ? initialWatched
+                : s.key === "liked"
+                ? initialLiked
+                : initialToWatch;
+            return `<button type="button" class="pill-btn ${isActive ? "active" : ""}" data-status="${s.key}">${s.label}</button>`;
+          })
           .join("")}
       </div>
     </div>
@@ -447,12 +455,22 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
   const removeBtn = document.getElementById("movie-remove-btn");
   let isSaving = false;
 
-  const setActivePills = (activeStatus, activeRating) => {
+    const getFlags = (row) => ({
+    isWatched: Boolean(row?.is_watched ?? row?.status === "watched"),
+    isLiked: Boolean(row?.is_liked ?? row?.status === "liked"),
+    isToWatch: Boolean(row?.is_to_watch ?? row?.status === "to_watch"),
+    rating: row?.rating ?? null
+  });
+
+  const setActivePills = ({ isWatched, isLiked, isToWatch, rating }) => {
     statusButtons.forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.status === activeStatus);
+      const key = btn.dataset.status;
+      const active =
+        key === "watched" ? isWatched : key === "liked" ? isLiked : isToWatch;
+      btn.classList.toggle("active", Boolean(active));
     });
     ratingButtons.forEach((btn) => {
-      btn.classList.toggle("active", Boolean(activeRating) && btn.dataset.rating === activeRating);
+      btn.classList.toggle("active", Boolean(rating) && btn.dataset.rating === rating);
     });
   };
 
@@ -463,15 +481,18 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
     if (removeBtn) removeBtn.disabled = disabled;
   };
 
-  const syncLocalMovieState = (nextStatus, nextRating, rowFromDb = null) => {
+  const syncLocalMovieState = (flags, rowFromDb = null) => {
     const updatedRow = rowFromDb || {
-      ...(saved || {}),
+      ...(state.userMovieMap.get(id) || saved || {}),
       user_id: state.user.id,
       tmdb_movie_id: id,
       title,
       poster_path: details.poster_path ?? fallback.poster_path ?? null,
-      status: nextStatus,
-      rating: nextRating
+      is_watched: flags.isWatched,
+      is_liked: flags.isLiked,
+      is_to_watch: flags.isToWatch,
+      status: flags.isWatched ? "watched" : flags.isToWatch ? "to_watch" : "liked",
+      rating: flags.rating
     };
 
     state.userMovieMap.set(id, updatedRow);
@@ -483,7 +504,7 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
     }
   };
 
-  const persist = async (nextStatus, nextRating) => {
+  const persist = async (nextFlags) => {
     if (!state.user) {
       movieModal.close();
       openAuthModal("signin");
@@ -493,21 +514,30 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
 
     const currentSaved = state.userMovieMap.get(id) || saved;
     const prevSaved = currentSaved ? { ...currentSaved } : null;
+    const normalized = {
+      isWatched: Boolean(nextFlags.isWatched),
+      isLiked: Boolean(nextFlags.isLiked),
+      isToWatch: nextFlags.isWatched ? false : Boolean(nextFlags.isToWatch),
+      rating: nextFlags.rating ?? null
+    };
+
     isSaving = true;
     modalError.textContent = "";
     setModalDisabled(true);
-    setActivePills(nextStatus, nextRating);
+    setActivePills(normalized);
 
     try {
       const savedRow = await upsertUserMovie({
         tmdbMovieId: id,
         title,
         posterPath: details.poster_path ?? fallback.poster_path ?? null,
-        status: nextStatus,
-        rating: nextRating
+        isWatched: normalized.isWatched,
+        isLiked: normalized.isLiked,
+        isToWatch: normalized.isToWatch,
+        rating: normalized.rating
       });
 
-      syncLocalMovieState(nextStatus, nextRating, savedRow);
+      syncLocalMovieState(normalized, savedRow);
       renderMyFilms();
       if (state.view === "profile") {
         renderProfile();
@@ -515,10 +545,10 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
     } catch (err) {
       if (prevSaved) {
         state.userMovieMap.set(id, prevSaved);
-        setActivePills(prevSaved.status, prevSaved.rating ?? null);
+        setActivePills(getFlags(prevSaved));
       } else {
         state.userMovieMap.delete(id);
-        setActivePills(null, null);
+        setActivePills({ isWatched: false, isLiked: false, isToWatch: false, rating: null });
       }
       modalError.textContent = err.message || "Could not save movie.";
     } finally {
@@ -529,20 +559,36 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
 
   statusButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const currentSaved = state.userMovieMap.get(id) || saved;
-      const nextStatus = btn.dataset.status;
-      const currentRating = currentSaved?.rating ?? null;
-      persist(nextStatus, currentRating);
+      const current = getFlags(state.userMovieMap.get(id) || saved);
+      const key = btn.dataset.status;
+
+      if (key === "watched") {
+        current.isWatched = !current.isWatched;
+        if (current.isWatched) current.isToWatch = false;
+      } else if (key === "liked") {
+        current.isLiked = !current.isLiked;
+      } else if (key === "to_watch") {
+        current.isToWatch = !current.isToWatch;
+        if (current.isToWatch) current.isWatched = false;
+      }
+
+      persist(current);
     });
   });
 
   ratingButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const currentSaved = state.userMovieMap.get(id) || saved;
+      const current = getFlags(state.userMovieMap.get(id) || saved);
       const clickedRating = btn.dataset.rating;
-      const nextRating = currentSaved?.rating === clickedRating ? null : clickedRating;
-      const nextStatus = currentSaved?.status || (clickedRating === "disliked" ? "watched" : "liked");
-      persist(nextStatus, nextRating);
+      current.rating = current.rating === clickedRating ? null : clickedRating;
+
+      // If user rates a movie that has no status flags yet, mark it watched/liked sensibly.
+      if (!current.isWatched && !current.isLiked && !current.isToWatch) {
+        current.isWatched = true;
+        if (clickedRating !== "disliked") current.isLiked = true;
+      }
+
+      persist(current);
     });
   });
 

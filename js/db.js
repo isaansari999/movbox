@@ -36,7 +36,10 @@ export async function upsertUserMovie({
   tmdbMovieId,
   title = null,
   posterPath = null,
-  status = "to_watch",
+  status = null,
+  isWatched = false,
+  isLiked = false,
+  isToWatch = false,
   rating = null
 }) {
   const user = await getCurrentUser();
@@ -44,7 +47,12 @@ export async function upsertUserMovie({
     throw new Error("You must be signed in to save movies.");
   }
 
-  if (!VALID_STATUSES.has(status)) {
+  const normalizedToWatch = isWatched ? false : Boolean(isToWatch);
+  const resolvedStatus =
+    status ??
+    (isWatched ? "watched" : normalizedToWatch ? "to_watch" : isLiked ? "liked" : "watched");
+
+  if (!VALID_STATUSES.has(resolvedStatus)) {
     throw new Error(
       "Invalid status. Expected 'watched', 'liked', or 'to_watch'."
     );
@@ -61,7 +69,10 @@ export async function upsertUserMovie({
     tmdb_movie_id: Number(tmdbMovieId),
     title,
     poster_path: posterPath,
-    status,
+    status: resolvedStatus,
+    is_watched: Boolean(isWatched),
+    is_liked: Boolean(isLiked),
+    is_to_watch: normalizedToWatch,
     rating
   };
 
@@ -74,6 +85,7 @@ export async function upsertUserMovie({
   if (error) throw error;
   return data;
 }
+
 
 export async function removeUserMovie(tmdbMovieId) {
   const user = await getCurrentUser();
