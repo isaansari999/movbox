@@ -37,46 +37,48 @@ const viewEls = {
   search: document.getElementById("search-view")
 };
 
-const navButtons = Array.from(document.querySelectorAll("[data-view]"));
-const authBtn = document.getElementById("auth-btn");
-const searchInput = document.getElementById("search-input");
+  const navButtons = Array.from(document.querySelectorAll("[data-view]"));
+  const authBtn = document.getElementById("auth-btn");
+  const searchInput = document.getElementById("search-input");
 
+
+// Grabbing necessary components from index.html
 // Carousel
-const carouselTrack = document.getElementById("for-you-carousel");
-const carouselPrev = document.getElementById("carousel-prev");
-const carouselNext = document.getElementById("carousel-next");
-const carouselReason = document.getElementById("carousel-reason");
+  const carouselTrack = document.getElementById("for-you-carousel");
+  const carouselPrev = document.getElementById("carousel-prev");
+  const carouselNext = document.getElementById("carousel-next");
+  const carouselReason = document.getElementById("carousel-reason");
 
 // My Films rows
-const watchedRow = document.getElementById("watched-row");
-const likedRow = document.getElementById("liked-row");
-const toWatchRow = document.getElementById("towatch-row");
+  const watchedRow = document.getElementById("watched-row");
+  const likedRow = document.getElementById("liked-row");
+  const toWatchRow = document.getElementById("towatch-row");
 
 // Profile & Search
-const profileCard = document.getElementById("profile-card");
-const searchResultsEl = document.getElementById("search-results");
+  const profileCard = document.getElementById("profile-card");
+  const searchResultsEl = document.getElementById("search-results");
 
 // Auth Modal
-const authModal = document.getElementById("auth-modal");
-const authForm = document.getElementById("auth-form");
-const authTitle = document.getElementById("auth-title");
-const authEmail = document.getElementById("auth-email");
-const authPassword = document.getElementById("auth-password");
-const authConfirmPass = document.getElementById("auth-confirm-pass-wrap");
-const authConfirmPassInput = document.getElementById("auth-confirm-pass");
-const authUsernameWrap = document.getElementById("auth-username-wrap");
-const authUsername = document.getElementById("auth-username");
-const authError = document.getElementById("auth-error");
-const authSubmit = document.getElementById("auth-submit");
-const authToggleMode = document.getElementById("auth-toggle-mode");
-const authClose = document.getElementById("auth-close");
+  const authModal = document.getElementById("auth-modal");
+  const authForm = document.getElementById("auth-form");
+  const authTitle = document.getElementById("auth-title");
+  const authEmail = document.getElementById("auth-email");
+  const authPassword = document.getElementById("auth-password");
+  const authConfirmPass = document.getElementById("auth-confirm-pass-wrap");
+  const authConfirmPassInput = document.getElementById("auth-confirm-pass");
+  const authUsernameWrap = document.getElementById("auth-username-wrap");
+  const authUsername = document.getElementById("auth-username");
+  const authError = document.getElementById("auth-error");
+  const authSubmit = document.getElementById("auth-submit");
+  const authToggleMode = document.getElementById("auth-toggle-mode");
+  const authClose = document.getElementById("auth-close");
 
 // Toast
-    const toastBar = document.getElementById("toast");
+  const toastBar = document.getElementById("toast");
 
 // Movie Modal
-const movieModal = document.getElementById("movie-modal");
-const movieModalContent = document.getElementById("movie-modal-content");
+  const movieModal = document.getElementById("movie-modal");
+  const movieModalContent = document.getElementById("movie-modal-content");
 
 function escapeHtml(value = "") {
   return String(value)
@@ -182,7 +184,6 @@ function renderCarousel() {
     const card = document.createElement("button");
     card.type = "button";
     card.className = `carousel-card ${role}`;
-    card.setAttribute("aria-label", movie.title);
 
     const posterUrl = getPosterUrl(movie.poster_path);
     card.innerHTML = posterUrl
@@ -216,7 +217,6 @@ function createPosterCard(movieLike) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "poster-card";
-  btn.setAttribute("aria-label", title);
   btn.innerHTML = posterUrl
     ? `<img src="${escapeHtml(posterUrl)}" alt="${escapeHtml(title)}" loading="lazy" />`
     : `<div class="poster-fallback">${escapeHtml(title)}</div>`;
