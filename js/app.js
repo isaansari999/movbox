@@ -538,6 +538,7 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
       });
 
       syncLocalMovieState(normalized, savedRow);
+      showToast("Saved to MovBox", 2500)
       renderMyFilms();
       if (state.view === "profile") {
         renderProfile();
@@ -594,12 +595,31 @@ async function openMovieModal(tmdbMovieId, fallback = {}) {
 
 
   document.getElementById("movie-remove-btn")?.addEventListener("click", async () => {
+    if (isSaving) return;
+    isSaving = true;
+    modalError.textContent = "";
+    setModalDisabled(true);
+    if (removeBtn) {
+      removeBtn.classList.add("is-loading");
+      removeBtn.textContent = "Removing...";
+    }
+
     try {
       await removeUserMovie(id);
       await refreshUserData({ reloadRecommendations: true });
       movieModal.close();
+      showToast("Removed from your list", 2500);
     } catch (err) {
-      modalError.textContent = err.message || "Could not remove movie.";
+      const message = err.message || "Could not remove movie.";
+      modalError.textContent = message;
+      showToast(message, 4000);
+    } finally {
+      isSaving = false;
+      setModalDisabled(false);
+      if (removeBtn) {
+        removeBtn.classList.remove("is-loading");
+        removeBtn.textContent = "Remove from List";
+      }
     }
   });
 

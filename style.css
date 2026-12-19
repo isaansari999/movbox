@@ -125,6 +125,10 @@ button {
     animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.toast[hidden] {
+  display: none;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -378,6 +382,28 @@ button {
 
 .pill-btn:active {
   transform: scale(0.97);
+}
+
+.pill-btn.is-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pill-btn.is-loading::before {
+  content: "";
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: movbox-spin 0.65s linear infinite;
+}
+
+@keyframes movbox-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .empty-note {
