@@ -1,5 +1,11 @@
+/* 
+Serverless Function
+All frontend requests go through here to hide TMDb API key
+
+*/
 export async function GET(request) {
     const apiKey = process.env.TMDB_API_KEY;
+    // Make it clear quick if the API key is missing for whatever reason
     if (!apiKey) {
         return Response.json(
             { error: "Server missing TMDB_API_KEY"},
@@ -7,10 +13,11 @@ export async function GET(request) {
         );
     }
 
+    // Reading the requested TMDb path from endpoint. Default to discover 
     const incomingURL = new URL (request.url);
     const endpoint = incomingURL.searchParams.get("endpoint") || "/discover/movie";
 
-
+    // 
     const tmdbUrl = new URL(`https://api.themoviedb.org/3${endpoint}`);
     for (const [key, value] of incomingURL.searchParams.entries()) {
         if (key !== "endpoint") {
