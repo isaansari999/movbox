@@ -1,9 +1,12 @@
 import { supabase } from "./config.js";
 import { getCurrentUser } from "./auth.js";
 
+
+// Rating values matching DB and UI pills
 const VALID_RATINGS = new Set(["disliked", "liked", "really_liked"]);
 const VALID_STATUSES = new Set(["watched", "liked", "to_watch"]);
 
+// Reads signed in user's profile, resolves it with getCurrentUser()
 export async function getProfile() {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -18,6 +21,8 @@ export async function getProfile() {
   return data;
 }
 
+
+// Read all saved user movies 
 export async function getUserMovies() {
   const user = await getCurrentUser();
   if (!user) return [];
@@ -32,6 +37,7 @@ export async function getUserMovies() {
   return data;
 }
 
+// Insert/Update user movie record for signed in user
 export async function upsertUserMovie({
   tmdbMovieId,
   title = null,
@@ -46,7 +52,7 @@ export async function upsertUserMovie({
   if (!user) {
     throw new Error("You must be signed in to save movies.");
   }
-
+  // Movie can't be watched and to_watched, only one or the other
   const normalizedToWatch = isWatched ? false : Boolean(isToWatch);
   const resolvedStatus =
     status ??
@@ -86,7 +92,7 @@ export async function upsertUserMovie({
   return data;
 }
 
-
+// Deletes a movie from user's list
 export async function removeUserMovie(tmdbMovieId) {
   const user = await getCurrentUser();
   if (!user) {
